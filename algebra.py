@@ -10,7 +10,6 @@ algebra.py - کتابخانه محاسبات عددی و ماتریسی
 from abc import ABC, abstractmethod
 
 
-# ======================= کلاس انتزاعی =======================
 class AlgebraicElement(ABC):
     @abstractmethod
     def __add__(self, other):
@@ -25,13 +24,12 @@ class AlgebraicElement(ABC):
         pass
 
     def __sub__(self, other):
-        # a - b  یعنی  a + (-b)  (فقط همین‌جا نوشته می‌شود)
         return self + (-other)
 
 
 # ======================= Integer =======================
 class Integer(AlgebraicElement):
-    def __init__(self, value: int):
+    def __init__(self, value):
         # type(value) is int یعنی int واقعی؛ bool رد می‌شود
         if type(value) is not int:
             raise TypeError("value must be int")
@@ -42,7 +40,7 @@ class Integer(AlgebraicElement):
         return self.__value
 
     @classmethod
-    def from_string(cls, text: str):
+    def from_string(cls, text):
         if type(text) is not str:
             raise TypeError("text must be str")
         digits = text
@@ -80,13 +78,17 @@ class Integer(AlgebraicElement):
             return other.imag == 0 and other.real == self.__value
         return False
 
+    def __hash__(self):
+        # با __eq__ سازگار است: Integer(3) == Complex(3, 0)
+        return hash(self.__value)
+
     def __repr__(self):
         return "Integer(" + str(self.__value) + ")"
 
 
 # ======================= Complex =======================
 class Complex(AlgebraicElement):
-    def __init__(self, real: int, imag: int):
+    def __init__(self, real, imag):
         if type(real) is not int or type(imag) is not int:
             raise TypeError("real and imag must be int")
         self.__real = real
@@ -145,13 +147,18 @@ class Complex(AlgebraicElement):
             return self.__imag == 0 and self.__real == other.value
         return False
 
+    def __hash__(self):
+        if self.__imag == 0:
+            return hash(self.__real)
+        return hash((self.__real, self.__imag))
+
     def __repr__(self):
         return "Complex(" + str(self.__real) + ", " + str(self.__imag) + ")"
 
 
 # ======================= Matrix =======================
 class Matrix(AlgebraicElement):
-    def __init__(self, rows: int, cols: int, elements: list):
+    def __init__(self, rows, cols, elements):
         if type(rows) is not int or type(cols) is not int:
             raise TypeError("rows and cols must be int")
         if rows <= 0 or cols <= 0:
@@ -269,7 +276,7 @@ class Matrix(AlgebraicElement):
 
     # ---------- متد کلاسی ----------
     @classmethod
-    def make_matrix_from_string(cls, elements: str):
+    def make_matrix_from_string(cls, elements):
         if type(elements) is not str:
             raise TypeError("elements must be str")
         if elements.strip() == "":
@@ -340,6 +347,12 @@ class Matrix(AlgebraicElement):
         for e in self.elements:
             new.append(-e)
         return Matrix(self.rows, self.cols, new)
+
+    def __hash__(self):
+        return hash((self.__rows, self.__cols, self.__elements_tuple()))
+
+    def __elements_tuple(self):
+        return tuple(self.__elements)
 
     def __repr__(self):
         return "Matrix(" + str(self.rows) + ", " + str(self.cols) + ", " + str(list(self.elements)) + ")"
